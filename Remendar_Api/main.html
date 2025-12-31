@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Send Reminder</title>
+<style>
+    /* --- Base Variables & Reset --- */
+    :root {
+        --bg-color: #0f172a;
+        --card-bg: rgba(30, 41, 59, 0.7); /* Glass effect */
+        --primary-color: #4f7cff;
+        --primary-hover: #3b82f6;
+        --text-color: #ffffff;
+        --text-muted: #94a3b8;
+        --border-color: #334155;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: var(--bg-color);
+        color: var(--text-color);
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden; /* Prevent scroll bars from background animation */
+        position: relative;
+    }
+
+    /* --- Animated Background Elements --- */
+    .bg-animation {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        overflow: hidden;
+    }
+    
+    .blob {
+        position: absolute;
+        filter: blur(80px);
+        opacity: 0.4;
+        animation: float 10s infinite ease-in-out alternate;
+    }
+    .blob-1 {
+        top: 10%;
+        left: 10%;
+        width: 300px;
+        height: 300px;
+        background: #4f7cff;
+        animation-delay: 0s;
+    }
+    .blob-2 {
+        bottom: 10%;
+        right: 10%;
+        width: 250px;
+        height: 250px;
+        background: #7c3aed; /* Purple */
+        animation-delay: -5s;
+    }
+
+    @keyframes float {
+        0% { transform: translate(0, 0); }
+        100% { transform: translate(30px, 50px); }
+    }
+
+    /* --- Main Container --- */
+    .container {
+        width: 90%;
+        max-width: 420px;
+        background: var(--card-bg);
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px); /* Glassmorphism Blur */
+        -webkit-backdrop-filter: blur(10px);
+        
+        /* Entrance Animation */
+        animation: slideUpFade 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        opacity: 0; 
+        transform: translateY(30px);
+    }
+
+    @keyframes slideUpFade {
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+        text-align: center;
+        margin: 0 0 30px 0;
+        color: var(--text-color);
+        font-weight: 600;
+        font-size: 1.8rem;
+    }
+
+    /* --- Form Elements --- */
+    .input-group {
+        margin-bottom: 20px;
+        position: relative;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        transition: color 0.3s;
+    }
+
+    .input-wrapper {
+        position: relative;
+    }
+
+    input, textarea {
+        width: 100%;
+        padding: 14px 16px;
+        background: rgba(15, 23, 42, 0.6);
+        border: 2px solid var(--border-color);
+        border-radius: 10px;
+        color: white;
+        font-size: 16px; /* 16px prevents zoom on iPhone */
+        box-sizing: border-box;
+        transition: all 0.3s ease;
+    }
+
+    input:focus, textarea:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 4px rgba(79, 124, 255, 0.2);
+        outline: none;
+        background: rgba(15, 23, 42, 0.9);
+    }
+
+    /* Floating label effect on focus */
+    .input-group:focus-within label {
+        color: var(--primary-color);
+    }
+
+    textarea {
+        resize: vertical;
+        min-height: 120px;
+        font-family: inherit;
+    }
+
+    /* --- Button Styles --- */
+    button {
+        width: 100%;
+        padding: 16px;
+        background: linear-gradient(135deg, #4f7cff, #3b82f6);
+        border: none;
+        color: white;
+        font-size: 16px;
+        font-weight: 600;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        margin-top: 10px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(79, 124, 255, 0.4);
+    }
+
+    button:active {
+        transform: translateY(0);
+    }
+
+    button:disabled {
+        background: #334155;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    /* --- Messages & Auth --- */
+    .success, .error {
+        margin-top: 20px;
+        padding: 15px;
+        border-radius: 8px;
+        display: none;
+        text-align: center;
+        font-size: 0.95rem;
+        animation: fadeIn 0.4s ease;
+    }
+    .success { background: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; color: #4ade80; }
+    .error { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #f87171; }
+
+    .auth-section {
+        background: rgba(15, 23, 42, 0.5);
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+        border: 1px dashed var(--border-color);
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- Mobile Responsive Tweaks --- */
+    @media (max-width: 480px) {
+        body {
+            /* Allow scrolling on very small screens if content overflows */
+            align-items: flex-start; 
+            padding-top: 40px;
+            overflow-y: auto;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 100%;
+            border-radius: 0; /* Full width on mobile looks cleaner usually, or stick to cards */
+            box-shadow: none;
+            background: transparent; /* Or keep card look */
+            border: none;
+            padding: 20px;
+        }
+
+        /* Re-style for seamless mobile feel */
+        .container {
+            background: rgba(30, 41, 59, 0.85); /* Slightly darker for readability */
+            border-radius: 20px;
+            margin-bottom: 40px;
+        }
+
+        h2 { font-size: 1.5rem; }
+    }
+</style>
+</head>
+
+<body>
+
+    <div class="bg-animation">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <div class="container">
+        <h2>Send Reminder</h2>
+        
+        <div class="auth-section">
+            <label for="authToken">API Token <span style="font-weight: normal; opacity: 0.7;">(Optional)</span></label>
+            <input type="password" id="authToken" placeholder="Enter token if required">
+        </div>
+
+        <div class="input-group">
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" placeholder="+91 98765 43210">
+        </div>
+
+        <div class="input-group">
+            <label for="title">Title <span style="font-weight: normal; opacity: 0.7;">(Optional)</span></label>
+            <input type="text" id="title" placeholder="Meeting, Bill, etc.">
+        </div>
+
+        <div class="input-group">
+            <label for="message">Message</label>
+            <textarea id="message" rows="4" placeholder="Type your message here..."></textarea>
+        </div>
+
+        <button onclick="sendMessage()" id="sendBtn">Send Reminder</button>
+
+        <div class="success" id="successBox"></div>
+        <div class="error" id="errorBox"></div>
+    </div>
+
+<script>
+async function sendMessage() {
+    const phone = document.getElementById('phone').value.trim();
+    const title = document.getElementById('title').value.trim();
+    const messages = document.getElementById('message').value.trim();
+    const authToken = document.getElementById('authToken').value.trim();
+
+    const successBox = document.getElementById('successBox');
+    const errorBox = document.getElementById('errorBox');
+    const btn = document.getElementById('sendBtn');
+
+    // Hide previous messages
+    successBox.style.display = "none";
+    errorBox.style.display = "none";
+
+    // Validation
+    if (!phone) {
+        showError("Please enter a phone number.");
+        return;
+    }
+    if (!messages) {
+        showError("Message content cannot be empty.");
+        return;
+    }
+
+    // Prepare headers
+    const headers = { "Content-Type": "application/json" };
+    if (authToken) headers["Authorization"] = "Token " + authToken;
+
+    // Loading State
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Sending...';
+    btn.disabled = true;
+    btn.style.opacity = "0.7";
+
+    try {
+        // Change URL to your actual API endpoint
+        const res = await fetch("http://127.0.0.1:8000/reminders/create/", {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify({
+                phone: phone,
+                title: title || "Reminder",
+                messages: messages
+            })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            successBox.innerHTML = "<strong>Success!</strong> Reminder sent successfully.";
+            successBox.style.display = "block";
+            
+            // Clear form
+            document.getElementById('phone').value = '';
+            document.getElementById('title').value = '';
+            document.getElementById('message').value = '';
+            
+            setTimeout(() => { successBox.style.display = "none"; }, 5000);
+        } else {
+            showError(data.detail || data.error || "Failed to send reminder.");
+        }
+    } catch (err) {
+        showError("Network Error: Is the backend server running?");
+        console.error(err);
+    } finally {
+        // Restore Button
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        btn.style.opacity = "1";
+    }
+}
+
+function showError(msg) {
+    const errorBox = document.getElementById('errorBox');
+    errorBox.innerText = msg;
+    errorBox.style.display = "block";
+}
+
+// Allow Enter key to send (except in textarea)
+document.addEventListener('keypress', function(event) {
+    if (event.key === 'Enter' && !event.target.matches('textarea')) {
+        sendMessage();
+    }
+});
+</script>
+
+</body>
+</html>

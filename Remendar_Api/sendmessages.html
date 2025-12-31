@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Message - ReminderAPI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- Variables (Same as Dashboard) --- */
+        :root {
+            --bg-dark: #050a14;
+            --bg-card: #111827;
+            --primary: #6366f1;
+            --accent: #ec4899;
+            --text-main: #ffffff;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+            --danger: #ef4444;
+            --sidebar-width: 260px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+        /* --- Sidebar & Layout Styles (Copied from Dashboard) --- */
+        .sidebar {
+            width: var(--sidebar-width); 
+            background: #111827;
+            border-right: 1px solid rgba(255,255,255,0.05); 
+            padding: 20px;
+            display: flex; flex-direction: column; 
+            position: fixed; top: 0; left: 0; height: 100vh;
+            transition: transform 0.3s ease-in-out; 
+            z-index: 1000;
+        }
+        .brand {
+            font-size: 1.5rem; font-weight: bold; margin-bottom: 40px; display: flex; align-items: center; gap: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .menu-items a {
+            display: flex; align-items: center; gap: 15px; padding: 12px 15px;
+            color: var(--text-muted); text-decoration: none; border-radius: 8px; margin-bottom: 5px; transition: 0.2s;
+        }
+        .menu-items a:hover, .menu-items a.active { background: rgba(99, 102, 241, 0.1); color: var(--primary); }
+        .menu-items a i { width: 25px; text-align: center; }
+
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(3px); z-index: 999; }
+        .sidebar-overlay.active { display: block; }
+
+        .main-content { flex: 1; margin-left: var(--sidebar-width); padding: 30px; transition: 0.3s; width: 100%; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .mobile-toggle { display: none; font-size: 1.5rem; cursor: pointer; color: white; padding: 5px; }
+        .user-profile { display: flex; align-items: center; gap: 15px; }
+        .avatar { width: 40px; height: 40px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem; }
+
+        /* --- FORMS SPECIFIC STYLES --- */
+        .forms-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr; /* Left side wider */
+            gap: 25px;
+        }
+
+        .form-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .form-card h3 { margin-bottom: 20px; color: var(--text-main); font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; color: var(--text-muted); margin-bottom: 8px; font-size: 0.9rem; }
+        
+        /* Inputs & Selects */
+        input, select, textarea {
+            width: 100%;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255,255,255,0.05);
+        }
+
+        textarea { resize: vertical; min-height: 120px; }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+            display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+            width: 100%;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.15); }
+
+        /* Tools Section (Right Side) */
+        .tools-stack { display: flex; flex-direction: column; gap: 25px; }
+
+        /* Mobile Responsive */
+        @media (max-width: 992px) {
+            :root { --sidebar-width: 0px; }
+            .sidebar { transform: translateX(-100%); width: 260px; }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .mobile-toggle { display: block; }
+            .forms-grid { grid-template-columns: 1fr; } /* Stack columns on mobile */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-bell"></i> ReminderAPI
+        </div>
+        <div class="menu-items">
+            <a href="dashboard.html"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+            <a href="#" class="active"><i class="fa-solid fa-paper-plane"></i> Send Message</a>
+            <a href="#"><i class="fa-solid fa-users"></i> Customers</a>
+            <a href="#"><i class="fa-solid fa-code"></i> API Keys</a>
+            <a href="#"><i class="fa-solid fa-wallet"></i> Billing</a>
+            <a href="#"><i class="fa-solid fa-gear"></i> Settings</a>
+            <a href="/Remendar_Api/csvimport.html"><i class="fa-solid fa-file-import"></i> Import CSV</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        
+        <header class="top-bar">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="mobile-toggle" onclick="openSidebar()">
+                    <i class="fa-solid fa-bars"></i>
+                </div>
+                <h2>Compose Message</h2>
+            </div>
+            <div class="user-profile">
+                <div class="avatar">JD</div>
+            </div>
+        </header>
+
+        <div class="forms-grid">
+            
+            <div class="form-card">
+                <h3><i class="fa-solid fa-envelope-open-text" style="color: var(--primary);"></i> Send New Message</h3>
+                
+                <form id="sendMessageForm">
+                    <div class="form-group">
+                        <label>Select Customer / Number</label>
+                        <div style="display: flex; gap: 10px;">
+                            <select id="recipientSelect" onchange="fillPhoneInput()">
+                                <option value="">-- Select Saved Contact --</option>
+                                <option value="9876543210">Rahul Sharma (9876543210)</option>
+                                <option value="9123456789">Priya Singh (9123456789)</option>
+                            </select>
+                        </div>
+                        <input type="text" id="phoneInput" placeholder="Or type number manually (e.g. +91...)" style="margin-top: 10px;">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Use Template</label>
+                        <select id="templateSelector" onchange="applyTemplate()">
+                            <option value="">-- No Template --</option>
+                            <option value="Payment Reminder">Payment Reminder</option>
+                            <option value="Welcome Message">Welcome Message</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Message Content</label>
+                        <textarea id="messageBody" placeholder="Type your message here..."></textarea>
+                    </div>
+
+                    <button type="button" class="btn btn-primary" onclick="sendMessage()">
+                        <i class="fa-solid fa-paper-plane"></i> Send Now
+                    </button>
+                </form>
+            </div>
+
+            <div class="tools-stack">
+                
+                <div class="form-card">
+                    <h3><i class="fa-solid fa-user-plus" style="color: var(--success);"></i> Add New Contact</h3>
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="newContactName" placeholder="Enter Name">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="text" id="newContactPhone" placeholder="+91 XXXXX XXXXX">
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="addContact()">
+                        <i class="fa-solid fa-plus"></i> Save Contact
+                    </button>
+                </div>
+
+                <div class="form-card">
+                    <h3><i class="fa-solid fa-file-pen" style="color: var(--accent);"></i> Create Template</h3>
+                    <div class="form-group">
+                        <label>Template Name</label>
+                        <input type="text" id="newTemplateTitle" placeholder="e.g. Discount Offer">
+                    </div>
+                    <div class="form-group">
+                        <label>Template Text</label>
+                        <textarea id="newTemplateText" style="min-height: 80px;" placeholder="Hello {name}, your offer is..."></textarea>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="saveTemplate()">
+                        <i class="fa-solid fa-save"></i> Save Template
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- 1. Sidebar Logic ---
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        function openSidebar() { sidebar.classList.add('active'); overlay.classList.add('active'); }
+        function closeSidebar() { sidebar.classList.remove('active'); overlay.classList.remove('active'); }
+
+        // --- 2. Logic: Template System ---
+        // (Mock Data - Real project me ye Database se aayega)
+        const templates = {
+            "Payment Reminder": "Dear Customer, your payment is due. Please pay via this link: [LINK]",
+            "Welcome Message": "Hello! Welcome to our service. We are happy to have you."
+        };
+
+        function applyTemplate() {
+            const selector = document.getElementById('templateSelector');
+            const messageBox = document.getElementById('messageBody');
+            const selectedValue = selector.value;
+
+            if (selectedValue && templates[selectedValue]) {
+                messageBox.value = templates[selectedValue];
+            } else {
+                messageBox.value = "";
+            }
+        }
+
+        // --- 3. Logic: Contact Selection ---
+        function fillPhoneInput() {
+            const selector = document.getElementById('recipientSelect');
+            const input = document.getElementById('phoneInput');
+            if(selector.value) {
+                input.value = selector.value;
+            }
+        }
+
+        // --- 4. Logic: Actions (Mock Functions) ---
+        
+        async function sendMessage() {
+            const phone = document.getElementById('phoneInput').value;
+            const msg = document.getElementById('messageBody').value;
+
+            if(!phone || !msg) {
+                alert("Please enter phone and message!");
+                return;
+            }
+
+            // Yahan API Call hogi backend par
+            // Example:
+            /*
+            const response = await fetch('/api/send', {
+                method: 'POST',
+                body: JSON.stringify({ phone: phone, message: msg })
+            });
+            */
+            
+            alert(`Message Sent to ${phone}:\n"${msg}"`);
+        }
+
+        function addContact() {
+            const name = document.getElementById('newContactName').value;
+            const phone = document.getElementById('newContactPhone').value;
+            
+            if(!name || !phone) return alert("Fill all details");
+
+            // Add to dropdown list immediately (Visual feedback)
+            const select = document.getElementById('recipientSelect');
+            const option = document.createElement("option");
+            option.value = phone;
+            option.text = `${name} (${phone})`;
+            select.add(option);
+
+            alert("Contact Saved Successfully!");
+            // Clear inputs
+            document.getElementById('newContactName').value = "";
+            document.getElementById('newContactPhone').value = "";
+        }
+
+        function saveTemplate() {
+            const title = document.getElementById('newTemplateTitle').value;
+            const text = document.getElementById('newTemplateText').value;
+
+            if(!title || !text) return alert("Fill all details");
+
+            // Add to templates object and dropdown
+            templates[title] = text;
+            
+            const select = document.getElementById('templateSelector');
+            const option = document.createElement("option");
+            option.value = title;
+            option.text = title;
+            select.add(option);
+
+            alert("Template Saved!");
+            // Clear inputs
+            document.getElementById('newTemplateTitle').value = "";
+            document.getElementById('newTemplateText').value = "";
+        }
+
+    </script>
+</body>
+</html>

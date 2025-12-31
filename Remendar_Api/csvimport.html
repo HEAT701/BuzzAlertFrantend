@@ -1,0 +1,21 @@
+<form id="form" enctype="multipart/form-data">
+    <input name="template_id" value="1" /><br><br>
+    <input name="scheduled_time" value="2025-12-06T15:00" /><br><br>
+    <input type="file" name="file" /><br><br>
+    <button type="submit">Send</button>
+</form>
+
+<script>
+document.getElementById("form").onsubmit = async function(e) {
+    e.preventDefault();
+
+    let data = new FormData(this);
+
+    const res = await fetch("http://127.0.0.1:8000/Api/create-scheduled-campaign/", {
+        method: "POST",
+        body: data
+    });
+
+    console.log(await res.json());
+};
+</script>

@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RemindAPI | Simple Notification Infrastructure</title>
+    <!-- Google Fonts: Plus Jakarta Sans for a modern tech feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            /* Palette */
+            --primary: #4F46E5; /* Indigo */
+            --primary-dark: #4338ca;
+            --accent: #8B5CF6; /* Violet */
+            --accent-light: #DDD6FE;
+            --dark: #0f172a;
+            --text-main: #334155;
+            --text-light: #64748b;
+            --bg-light: #f8fafc;
+            --white: #ffffff;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            
+            /* Gradients */
+            --main-gradient: linear-gradient(135deg, #4F46E5 0%, #8B5CF6 100%);
+            --subtle-gradient: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 100%);
+            
+            /* Spacing & Radius */
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 8px;
+            
+            /* Shadows */
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-glow: 0 0 20px rgba(79, 70, 229, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* --- Utility Classes --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        .text-gradient {
+            background: var(--main-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 28px;
+            font-weight: 600;
+            border-radius: 50px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--main-gradient);
+            color: white;
+            box-shadow: var(--shadow-glow);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            background: #f8fafc;
+        }
+
+        /* --- Background Shapes --- */
+        .bg-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.5;
+        }
+        .blob-1 { top: -100px; left: -100px; width: 500px; height: 500px; background: #c7d2fe; }
+        .blob-2 { top: 200px; right: -100px; width: 400px; height: 400px; background: #ddd6fe; }
+
+        /* --- Navbar --- */
+        nav {
+            padding: 20px 0;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.8);
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .nav-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .logo i { color: var(--primary); }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-main);
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover { color: var(--primary); }
+
+        /* --- Hero Section --- */
+        .hero {
+            padding-top: 160px;
+            padding-bottom: 100px;
+            position: relative;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .hero-content h1 {
+            font-size: 3.5rem;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            color: var(--dark);
+            letter-spacing: -0.02em;
+        }
+
+        .hero-content p {
+            font-size: 1.2rem;
+            color: var(--text-light);
+            margin-bottom: 32px;
+            max-width: 500px;
+        }
+
+        .cta-group {
+            display: flex;
+            gap: 16px;
+        }
+
+        /* Hero Visual (CSS Composition) */
+        .hero-visual {
+            position: relative;
+            height: 400px;
+        }
+
+        .code-card {
+            background: #1e293b;
+            border-radius: var(--radius-md);
+            padding: 24px;
+            color: #e2e8f0;
+            font-family: 'Courier New', monospace;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            z-index: 2;
+            border: 1px solid #334155;
+            width: 90%;
+        }
+
+        .code-header {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        .red { background: #ef4444; }
+        .yellow { background: #f59e0b; }
+        .green { background: #10b981; }
+
+        .line { margin-bottom: 8px; display: block; }
+        .keyword { color: #c084fc; }
+        .string { color: #86efac; }
+        .value { color: #93c5fd; }
+
+        /* Floating Stats Card */
+        .stats-float {
+            position: absolute;
+            bottom: -20px;
+            right: 0;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            padding: 20px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--white);
+            z-index: 3;
+            width: 220px;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .stat-success { color: #10b981; }
+        .stat-progress {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .stat-bar {
+            height: 100%;
+            width: 92%;
+            background: #10b981;
+        }
+
+        /* --- Features Section --- */
+        .features {
+            padding: 80px 0;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .section-header h2 {
+            font-size: 2.5rem;
+            margin-bottom: 16px;
+            color: var(--dark);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: var(--white);
+            padding: 30px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid #f1f5f9;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+            border-color: #e0e7ff;
+        }
+
+        .icon-box {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: var(--subtle-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 1.25rem;
+            margin-bottom: 20px;
+        }
+
+        .feature-card h3 { margin-bottom: 10px; color: var(--dark); }
+        .feature-card p { font-size: 0.95rem; color: var(--text-light); }
+
+        /* --- Use Cases --- */
+        .use-cases {
+            padding: 80px 0;
+            background: var(--white);
+        }
+
+        .grid-6 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        .use-case-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 24px;
+            border: 1px solid #f1f5f9;
+            border-radius: var(--radius-md);
+            background: #fafafa;
+        }
+
+        .uc-icon {
+            color: var(--accent);
+            font-size: 1.2rem;
+            margin-top: 4px;
+        }
+
+        /* --- API Preview Section --- */
+        .api-section {
+            padding: 100px 0;
+            background: #0f172a;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .api-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .api-text h2 { font-size: 2.5rem; margin-bottom: 20px; }
+        .api-text p { color: #94a3b8; margin-bottom: 30px; }
+        
+        .api-stats-dark {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: var(--radius-md);
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .stat-item:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: bold; }
+
+        /* --- Dashboard Preview --- */
+        .dashboard-preview {
+            padding: 100px 0;
+            background: var(--bg-light);
+        }
+
+        .dash-mockup {
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            border: 1px solid #e2e8f0;
+            max-width: 1000px;
+            margin: 0 auto;
+            height: 500px;
+        }
+
+        .dash-sidebar {
+            width: 220px;
+            background: #f8fafc;
+            border-right: 1px solid #e2e8f0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .dash-item {
+            height: 12px;
+            background: #cbd5e1;
+            border-radius: 6px;
+            width: 70%;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+        .dash-item.active {
+            background: var(--primary);
+            width: 100%;
+            opacity: 1;
+            height: 30px;
+        }
+
+        .dash-main {
+            flex: 1;
+            padding: 30px;
+        }
+        
+        .dash-header-fake {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        .dash-title { width: 150px; height: 20px; background: #334155; border-radius: 4px; }
+        
+        .dash-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .dash-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            height: 100px;
+            border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .dash-chart {
+            background: #f1f5f9;
+            height: 200px;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .chart-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            background: linear-gradient(to top, rgba(79, 70, 229, 0.2), transparent);
+            clip-path: polygon(0 100%, 0 40%, 20% 60%, 40% 30%, 60% 50%, 80% 20%, 100% 60%, 100% 100%);
+        }
+
+        /* --- Pricing --- */
+        .pricing {
+            padding: 80px 0;
+        }
+
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .price-card {
+            background: var(--white);
+            border: 1px solid #e2e8f0;
+            border-radius: var(--radius-md);
+            padding: 30px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .price-card:hover {
+            transform: scale(1.02);
+            border-color: var(--primary);
+        }
+
+        .price-card.featured {
+            background: #0f172a;
+            color: white;
+            border: none;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .price-card.featured h3, .price-card.featured .price { color: white; }
+        .price-card.featured ul li { color: #cbd5e1; }
+        .price-card.featured ul li i { color: #818cf8; }
+
+        .plan-name { font-size: 1.1rem; font-weight: 600; color: var(--text-light); margin-bottom: 10px; }
+        .price { font-size: 2rem; font-weight: 800; color: var(--dark); margin-bottom: 20px; }
+        .price span { font-size: 1rem; font-weight: 400; color: var(--text-light); }
+
+        .price-features {
+            list-style: none;
+            text-align: left;
+            margin-bottom: 30px;
+        }
+
+        .price-features li {
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .price-features i { color: var(--primary); }
+
+        /* --- Footer --- */
+        footer {
+            background: var(--white);
+            border-top: 1px solid #e2e8f0;
+            padding: 60px 0;
+            text-align: center;
+        }
+
+        .footer-cta h2 { font-size: 2rem; margin-bottom: 20px; }
+        .footer-links { margin-top: 40px; display: flex; justify-content: center; gap: 20px; font-size: 0.9rem; color: var(--text-light); }
+
+        /* --- Responsive --- */
+        @media (max-width: 992px) {
+            .hero-grid, .api-layout {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            .hero-visual { display: none; } /* Hide visual on tablet to save space */
+            .api-layout { gap: 40px; }
+            .hero h1 { font-size: 2.5rem; }
+            .dash-mockup { height: auto; flex-direction: column; }
+            .dash-sidebar { width: 100%; flex-direction: row; height: 60px; }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; } /* Simplified mobile nav */
+            .hero { padding-top: 120px; }
+            .grid-6 { grid-template-columns: 1fr; }
+            .dash-sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="container nav-content">
+            <div class="logo">
+                <i class="fa-solid fa-bell"></i> RemindAPI
+            </div>
+            <div class="nav-links">
+                <a href="#features">Features</a>
+                <a href="#use-cases">Use Cases</a>
+                <a href="#pricing">Pricing</a>
+                <a href="#docs">Documentation</a>
+            </div>
+            <a href="#get-key" class="btn btn-primary" style="padding: 8px 20px; font-size: 0.9rem;">Get API Key</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container hero-grid">
+            <div class="hero-content">
+                <h1>Simple Reminder API for <span class="text-gradient">Local Businesses</span></h1>
+                <p>Send SMS, WhatsApp, Email, and App Notifications automatically. No complexity — just plug & play integration for developers.</p>
+                <div class="cta-group">
+                    <a href="#" class="btn btn-primary"><i class="fa-solid fa-key"></i> Get API Key</a>
+                    <a href="#" class="btn btn-secondary"><i class="fa-solid fa-play"></i> Try Demo</a>
+                </div>
+            </div>
+            
+            <div class="hero-visual">
+                <div class="code-card">
+                    <div class="code-header">
+                        <div class="dot red"></div>
+                        <div class="dot yellow"></div>
+                        <div class="dot green"></div>
+                    </div>
+                    <span class="line"><span class="keyword">const</span> response = <span class="keyword">await</span> api.send({</span>
+                    <span class="line">&nbsp;&nbsp;to: <span class="string">"+91 98765 43210"</span>,</span>
+                    <span class="line">&nbsp;&nbsp;channel: <span class="string">"whatsapp"</span>,</span>
+                    <span class="line">&nbsp;&nbsp;message: <span class="string">"Your appointment is confirmed!"</span></span>
+                    <span class="line">});</span>
+                    <span class="line"><span class="keyword">console</span>.log(response.status); <span class="text-light">// "sent"</span></span>
+                </div>
+
+                <div class="stats-float">
+                    <div class="stat-row">
+                        <span>Real-time Delivery</span>
+                        <span class="stat-success">99.9%</span>
+                    </div>
+                    <div class="stat-progress">
+                        <div class="stat-bar"></div>
+                    </div>
+                    <div style="margin-top: 10px; font-size: 0.8rem; color: #64748b;">
+                        <i class="fa-solid fa-circle-check" style="color:#10b981; margin-right:5px;"></i> All systems operational
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features">
+        <div class="container">
+            <div class="section-header">
+                <h2>All Channels, One API</h2>
+                <p>Don't waste time integrating 5 different providers.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="icon-box"><i class="fa-solid fa-comment-sms"></i></div>
+                    <h3>SMS Reminders</h3>
+                    <p>Schedule and send text messages automatically with high deliverability rates.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon-box"><i class="fa-brands fa-whatsapp"></i></div>
+                    <h3>WhatsApp</h3>
+                    <p>Instant delivery with pre-approved templates for appointments and bills.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon-box"><i class="fa-solid fa-bell"></i></div>
+                    <h3>Web Push</h3>
+                    <p>Reach users directly on their browsers or mobile devices with push alerts.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon-box"><i class="fa-solid fa-plug"></i></div>
+                    <h3>Webhooks</h3>
+                    <p>Integrate with any CRM, billing software, or custom database instantly.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Use Cases -->
+    <section id="use-cases" class="use-cases">
+        <div class="container">
+            <div class="section-header">
+                <h2>Built for Every Business</h2>
+            </div>
+            <div class="grid-6">
+                <div class="use-case-card">
+                    <i class="fa-solid fa-graduation-cap uc-icon"></i>
+                    <div>
+                        <h4>Coaching Centers</h4>
+                        <p style="font-size: 0.9rem; color: #64748b;">Monthly fee reminders & attendance alerts.</p>
+                    </div>
+                </div>
+                <div class="use-case-card">
+                    <i class="fa-solid fa-scissors uc-icon"></i>
+                    <div>
+                        <h4>Salons & Spas</h4>
+                        <p style="font-size: 0.9rem; color: #64748b;">Appointment confirmations to reduce no-shows.</p>
+                    </div>
+                </div>
+                <div class="use-case-card">
+                    <i class="fa-solid fa-user-doctor uc-icon"></i>
+                    <div>
+                        <h4>Clinics</h4>
+                        <p style="font-size: 0.9rem; color: #64748b;">Patient follow-ups and vaccination schedules.</p>
+                    </div>
+                </div>
+                <div class="use-case-card">
+                    <i class="fa-solid fa-bag-shopping uc-icon"></i>
+                    <div>
+                        <h4>Retail Shops</h4>
+                        <p style="font-size: 0.9rem; color: #64748b;">"Order Ready" notifications for customers.</p>
+                    </div>
+                </div>
+                <div class="use-case-card">
+                    <i class="fa-solid fa-dumbbell uc-icon"></i>
+                    <div>
+                        <h4>Gyms</h4>
+                        <p style="font-size: 0.9rem; color: #64748b;">Membership renewal alerts automatically.</p>
+                    </div>
+                </div>
+                <div class="use-case-card">
+                    <i class="fa-solid fa-screwdriver-wrench uc-icon"></i>
+                    <div>
+                        <h4>Service Centers</h4>
+                        <p style="font-size: 0.9rem; color: #64748b;">Repair status updates and invoice links.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- API Preview Section -->
+    <section class="api-section">
+        <div class="container api-layout">
+            <div class="api-code">
+                <!-- Code Block Styled -->
+                <div class="code-card" style="width: 100%; background: #020617; border: 1px solid #1e293b;">
+                    <div class="code-header">
+                        <span style="color: #94a3b8; font-size: 0.8rem;">POST /api/v1/send</span>
+                    </div>
+<pre style="color: #e2e8f0; font-family: monospace; white-space: pre-wrap;">
+{
+  <span class="keyword">"phone"</span>: <span class="string">"+919876543210"</span>,
+  <span class="keyword">"channel"</span>: <span class="string">"sms"</span>,
+  <span class="keyword">"message"</span>: <span class="string">"Hello, your payment of ₹500 is due today. Pay here: link.com/pay"</span>,
+  <span class="keyword">"schedule_at"</span>: <span class="string">"2023-10-25 10:00:00"</span>
+}
+</pre>
+                </div>
+            </div>
+            <div class="api-text">
+                <h2>Developer Friendly</h2>
+                <p>Send a request, get a response. We handle carrier connections, retries, and template approvals.</p>
+                <div class="api-stats-dark">
+                    <div class="stat-item">
+                        <span class="stat-label">Requests Sent</span>
+                        <span class="stat-val text-gradient">1,420</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Successfully Delivered</span>
+                        <span class="stat-val" style="color: #4ade80">1,418</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Failed (Invalid Number)</span>
+                        <span class="stat-val" style="color: #f87171">2</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard Mockup -->
+    <section class="dashboard-preview">
+        <div class="container">
+            <div class="section-header">
+                <h2>Powerful Insights</h2>
+                <p>Track every message status in real-time.</p>
+            </div>
+            
+            <div class="dash-mockup">
+                <div class="dash-sidebar">
+                    <div style="font-weight: bold; margin-bottom: 20px; color: var(--primary);">RemindAPI</div>
+                    <div class="dash-item active"></div>
+                    <div class="dash-item"></div>
+                    <div class="dash-item"></div>
+                    <div class="dash-item"></div>
+                </div>
+                <div class="dash-main">
+                    <div class="dash-header-fake">
+                        <div class="dash-title"></div>
+                        <div style="display: flex; gap: 10px;">
+                             <div style="width: 30px; height: 30px; background: #e2e8f0; border-radius: 50%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="dash-grid">
+                        <div class="dash-card" style="display:flex; flex-direction:column; justify-content:center; padding: 15px;">
+                            <span style="font-size:0.8rem; color:#94a3b8;">Total Sent</span>
+                            <span style="font-size:1.5rem; font-weight:bold;">12,500</span>
+                        </div>
+                        <div class="dash-card" style="display:flex; flex-direction:column; justify-content:center; padding: 15px;">
+                            <span style="font-size:0.8rem; color:#94a3b8;">Credits Left</span>
+                            <span style="font-size:1.5rem; font-weight:bold; color: var(--primary);">8,200</span>
+                        </div>
+                        <div class="dash-card" style="display:flex; flex-direction:column; justify-content:center; padding: 15px;">
+                            <span style="font-size:0.8rem; color:#94a3b8;">Failed</span>
+                            <span style="font-size:1.5rem; font-weight:bold; color: #ef4444;">12</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-chart">
+                        <div style="padding: 15px; font-size: 0.9rem; font-weight: 600; color: #64748b;">Delivery Performance (Last 7 Days)</div>
+                        <div class="chart-line"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="pricing">
+        <div class="container">
+            <div class="section-header">
+                <h2>Simple Pricing</h2>
+                <p>No hidden fees. Pay as you grow.</p>
+            </div>
+            <div class="pricing-grid">
+                <!-- Free -->
+                <div class="price-card">
+                    <div class="plan-name">Free Plan</div>
+                    <div class="price">₹0<span>/mo</span></div>
+                    <ul class="price-features">
+                        <li><i class="fa-solid fa-check"></i> 50 Reminders/mo</li>
+                        <li><i class="fa-solid fa-check"></i> Email Support</li>
+                        <li><i class="fa-solid fa-check"></i> Basic API Access</li>
+                    </ul>
+                    <a href="#" class="btn btn-secondary" style="width: 100%;">Get Started</a>
+                </div>
+
+                <!-- Starter -->
+                <div class="price-card">
+                    <div class="plan-name">Starter</div>
+                    <div class="price">₹199<span>/mo</span></div>
+                    <ul class="price-features">
+                        <li><i class="fa-solid fa-check"></i> 1,000 Reminders</li>
+                        <li><i class="fa-solid fa-check"></i> Dashboard Access</li>
+                        <li><i class="fa-solid fa-check"></i> SMS & WhatsApp</li>
+                    </ul>
+                    <a href="#" class="btn btn-secondary" style="width: 100%;">Choose Starter</a>
+                </div>
+
+                <!-- Pro -->
+                <div class="price-card featured">
+                    <div class="plan-name" style="color: #818cf8;">Pro</div>
+                    <div class="price">₹499<span>/mo</span></div>
+                    <ul class="price-features">
+                        <li><i class="fa-solid fa-check"></i> 5,000 Reminders</li>
+                        <li><i class="fa-solid fa-check"></i> Priority Support</li>
+                        <li><i class="fa-solid fa-check"></i> Webhooks & API</li>
+                        <li><i class="fa-solid fa-check"></i> Custom Sender ID</li>
+                    </ul>
+                    <a href="#" class="btn btn-primary" style="width: 100%; background: white; color: var(--primary);">Choose Pro</a>
+                </div>
+
+                <!-- Enterprise -->
+                <div class="price-card">
+                    <div class="plan-name">Enterprise</div>
+                    <div class="price">Custom</div>
+                    <ul class="price-features">
+                        <li><i class="fa-solid fa-check"></i> Unlimited Volume</li>
+                        <li><i class="fa-solid fa-check"></i> Dedicated Manager</li>
+                        <li><i class="fa-solid fa-check"></i> SLA Guarantee</li>
+                    </ul>
+                    <a href="#" class="btn btn-secondary" style="width: 100%;">Contact Sales</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-cta">
+                <h2>Start Sending Reminders in 5 Minutes</h2>
+                <div class="cta-group" style="justify-content: center;">
+                    <a href="#" class="btn btn-primary">Get API Key</a>
+                    <a href="#" class="btn btn-secondary">Contact Us</a>
+                </div>
+            </div>
+            <div class="footer-links">
+                <a href="#">Terms</a>
+                <a href="#">Privacy</a>
+                <a href="#">API Docs</a>
+                <a href="#">Status</a>
+            </div>
+            <p style="margin-top: 30px; color: #94a3b8; font-size: 0.8rem;">&copy; 2025 RemindAPI. All rights reserved.</p>
+        </div>
+    </footer>
+
+</body>
+</html>
